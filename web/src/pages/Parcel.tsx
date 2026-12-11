@@ -14,7 +14,7 @@ import { ParcelModal, StepModal } from '../components/ParcelForms'
 import { PickModal, linkURL } from '../components/Pickers'
 import { useCrumb } from '../components/Layout'
 
-const PROVIDER: Record<string, string> = { '17track': '17TRACK', cainiao: 'Cainiao' }
+const PROVIDER: Record<string, string> = { '17track': '17TRACK', cainiao: 'Cainiao', bpost: 'bpost (direct)', gls: 'GLS (direct)', chronopost: 'Chronopost (direct)' }
 // AliExpress gives the day an order was made, not the hour; the steps of its
 // tracking have a real time like any other
 const dayOnly = (e: ParcelEvent) => e.source === 'aliexpress' && e.status === 'pending'
@@ -217,6 +217,8 @@ function Facts({ p }: { p: Parcel }) {
   if (p.shop && p.direction === 'in') rows.push(['Shop', p.shop])
   if (p.direction === 'out') rows.push(['Sent to', p.contact_name || '—'])
   if (p.carrier_name) rows.push(['Carrier', p.carrier_name])
+  if (!p.shared_by && p.destination_postal_code) rows.push(['Destination postal code', p.destination_postal_code])
+  if (!p.shared_by && p.destination_country) rows.push(['Destination country', p.destination_country])
   if (p.order_number) rows.push(['Order number', <span key="o" className="mono">{p.order_number}</span>])
   if (p.ordered_on) rows.push([p.direction === 'out' ? 'Sent on' : 'Ordered on', fmtDate(p.ordered_on)])
   if (p.price != null) rows.push(['Price', money(p.price, p.currency)])

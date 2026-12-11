@@ -39,9 +39,10 @@ type Server struct {
 	moneyMu sync.Mutex // Pocket Money bookings are serialized
 
 	// tracking services; replaceable in tests
-	cainiao   cainiaoAPI
-	new17     func(key string) seventeenAPI
-	aiExtract func(ctx context.Context, uid int64, e mailText) ([]track.Shipment, error)
+	cainiao         cainiaoAPI
+	nativeProviders *track.ProviderRegistry
+	new17           func(key string) seventeenAPI
+	aiExtract       func(ctx context.Context, uid int64, e mailText) ([]track.Shipment, error)
 
 	oidcMu sync.Mutex
 	oidc   *oidcProvider // for the issuer in use; rebuilt when it changes
@@ -67,6 +68,20 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 		resolved: map[string]resolvedURL{},
 		cainiao:  track.NewCainiao(cfg.UserAgent),
 		new17:    func(key string) seventeenAPI { return track.New17Track(key) }}
+	s.nativeProviders = track.NewProviderRegistry()
+
+	if !cfg.DemoData {
+		if err := s.nativeProviders.Register(track.NewBpost()); err != nil {
+			panic(err)
+		}
+		if err := s.nativeProviders.Register(track.NewGLS()); err != nil {
+			panic(err)
+		}
+		if err := s.nativeProviders.Register(track.NewChronopost()); err != nil {
+			panic(err)
+		}
+	}
+
 	s.aiExtract = s.extractWithAI
 	if cfg.DemoData {
 		// demo parcels have made-up numbers: never ask the real services

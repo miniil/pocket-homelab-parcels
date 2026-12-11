@@ -11,3 +11,7 @@ deploy
 !.env.example
 /pocket-parcels
 dist
+
+# Local native tracking tests
+data-native-test/
+cmd/test-*/

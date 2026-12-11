@@ -34,6 +34,8 @@ export function ParcelModal({ parcel, initialNumber = '', onClose, onSaved }: { 
     shop: parcel?.shop || '', contact_name: parcel?.contact_name || '', carrier: parcel?.carrier || '', order_number: parcel?.order_number || '',
     ordered_on: parcel?.ordered_on || '', price: moneyInput(parcel?.price), extra_cost: moneyInput(parcel?.extra_cost), currency: parcel?.currency || settings?.currency || 'EUR',
     expected_on: parcel?.expected_manual ? parcel.expected_on : '', expected_until: parcel?.expected_manual ? parcel.expected_until : '',
+    destination_postal_code: parcel?.destination_postal_code || '',
+    destination_country: parcel?.destination_country || '',
     return_by: parcel?.return_by || '', notes: parcel?.notes || '', private: !!parcel?.private,
   }))
   // sharing is on: a parcel can be kept from the people who see the others
@@ -55,6 +57,16 @@ export function ParcelModal({ parcel, initialNumber = '', onClose, onSaved }: { 
   const existing = det?.existing_id && det.existing_id !== parcel?.id ? det : null
 
   const carrierOptions = useMemo(() => carriers.map(c => ({ value: c.key, label: c.name, hint: c.country, group: c.key.startsWith('post-') ? 'National posts' : c.key === 'other' ? 'Other' : 'Delivery companies' })), [carriers])
+  const selectedCarrier = f.carrier || det?.carrier || ''
+  const isBpost = selectedCarrier === 'post-be' || selectedCarrier === 'bpost'
+  const isGLS = selectedCarrier === 'gls'
+
+  const trackingHint = (isBpost || isGLS)
+    ? f.destination_postal_code.trim()
+      ? 'Direct bpost tracking available — no API key required.'
+      : 'Enter the destination postal code for free bpost tracking.'
+    : followText(det?.check_with, !!det?.valid, !!settings?.mail_configured)
+
   const guessed = det?.carrier_name ? `${det.carrier_name} (from the number)` : 'Guess from the number'
 
   const submit = async (e: React.FormEvent) => {
@@ -65,6 +77,8 @@ export function ParcelModal({ parcel, initialNumber = '', onClose, onSaved }: { 
     if (f.extra_cost.trim() && extra === null) { toast('The extra cost is a number like 4.50', 'err'); return }
     const body: Record<string, unknown> = {
       tracking_number: f.tracking_number, title: f.title, direction: f.direction, carrier: f.carrier, order_number: f.order_number, ordered_on: f.ordered_on,
+      destination_postal_code: f.destination_postal_code,
+      destination_country: f.destination_country,
       price, extra_cost: extra, currency: f.currency, return_by: f.return_by, notes: f.notes,
     }
     if (sharing) body.private = f.private
@@ -91,7 +105,7 @@ export function ParcelModal({ parcel, initialNumber = '', onClose, onSaved }: { 
         </Field>
         <div className={`detect-line small ${det ? '' : 'is-empty'}`} aria-live="polite">
           {existing ? <span className="warn-text"><Icon name="alert" size={13} /> You already follow this number: <Link to={`/parcels/${existing.existing_id}`} onClick={onClose}>{existing.existing_title}</Link></span>
-            : det ? <><span className="detect-carrier"><Icon name="package" size={13} />{det.carrier_name || 'Carrier not recognised'}</span><span className="muted">{followText(det.check_with, det.valid, !!settings?.mail_configured)}</span></>
+            : det ? <><span className="detect-carrier"><Icon name="package" size={13} />{det.carrier_name || 'Carrier not recognised'}</span><span className="muted">{trackingHint}</span></>
             : <span className="muted">{f.tracking_number.trim() ? ' ' : followText(undefined, false, !!settings?.mail_configured)}</span>}
         </div>
         {dup && <div className="callout warn"><Icon name="alert" size={15} /><div>You already follow this tracking number. <Link to={`/parcels/${dup.id}`} onClick={onClose}>Open that parcel</Link></div></div>}
@@ -115,6 +129,38 @@ export function ParcelModal({ parcel, initialNumber = '', onClose, onSaved }: { 
             <Select ariaLabel="Carrier" value={f.carrier} onChange={v => set('carrier', v)} placeholder={guessed} clearLabel={guessed} options={carrierOptions} />
           </Field>
         </div>
+
+        <div className="two-col tight">
+          <Field label="Destination postal code"
+            help={(isBpost || isGLS) ? 'Required for direct bpost tracking.' : 'Some carriers require a postal code.'}>
+            <input
+              value={f.destination_postal_code}
+              onChange={e => set('destination_postal_code', e.target.value.toUpperCase())}
+              placeholder="e.g. 1000"
+              maxLength={20}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Destination country"
+            help="Two-letter country code (optional).">
+            <input
+              value={f.destination_country}
+              onChange={e => set('destination_country', e.target.value.toUpperCase())}
+              placeholder="BE"
+              maxLength={2}
+              autoComplete="off"
+            />
+          </Field>
+        </div>
+
+        {(isBpost || isGLS) && <div className="callout info">
+          <Icon name="info" size={15} />
+          <span>
+            {f.destination_postal_code.trim()
+              ? 'This carrier can follow the parcel directly without a 17TRACK key.'
+              : 'Add the destination postal code to enable direct bpost tracking.'}
+          </span>
+        </div>}
 
         {!more ? (
           <button type="button" className="link-btn more-toggle" onClick={() => setMore(true)}><Icon name="chevron-down" size={14} />Order number, price, expected day, return deadline, notes</button>

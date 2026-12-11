@@ -23,7 +23,7 @@ export default function Overview() {
           <img src="/favicon.svg" alt="" width={56} height={56} />
           <div className="grow">
             <h2>Follow your parcels here</h2>
-            <p className="muted">Paste a tracking number from a shipping email or a shop, and Pocket Parcels shows where the parcel is, when it should arrive, and sends a push when it is out for delivery or ready to pick up. AliExpress parcels are followed for free; for every other carrier add a free 17TRACK key in Settings.</p>
+            <p className="muted">Paste a tracking number from a shipping email or a shop, and Pocket Parcels shows where the parcel is, when it should arrive, and sends a push when it is out for delivery or ready to pick up. Supported carriers can be followed directly without an API key. Cainiao tracking is free and 17TRACK is optional.</p>
             <p className="muted">With Pocket Mail connected, it finds tracking numbers in your email by itself.</p>
             <div className="row wrap mt">
               <button type="button" className="btn primary" onClick={() => openAdd()}><Icon name="plus" size={15} />Add a parcel</button>
@@ -92,7 +92,7 @@ export default function Overview() {
           </Card>
         </div>
       </div>
-      {!o.tracking.cainiao && !o.tracking.seventeen && <p className="muted small"><Icon name="info" size={13} /> Nothing follows your parcels automatically. <Link to="/settings/tracking">Switch on free AliExpress tracking or add a 17TRACK key</Link>.</p>}
+      {!o.tracking.cainiao && !o.tracking.seventeen && <p className="muted small"><Icon name="info" size={13} /> Direct tracking is available for supported carriers. <Link to="/settings/tracking">View tracking providers</Link>.</p>}
     </div>
   )
 }

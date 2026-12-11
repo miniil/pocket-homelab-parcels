@@ -189,6 +189,8 @@ func (s *Server) visibleParcel(ctx context.Context, id int64) (*store.Parcel, *s
 func asShared(v *parcelView, by sharer) {
 	v.SharedBy, v.SharedWith = by.Name, nil
 	p := &v.Parcel
+	p.DestinationPostalCode = ""
+	p.DestinationCountry = ""
 	p.MailMessageID, p.WishID, p.MoneyTxID, p.ExtraTxID = nil, nil, nil, nil
 	p.InventoryItemID, p.ContactID, p.TaskID, p.ReturnTaskID = nil, nil, nil, nil
 	p.WishTitle, p.MoneyTxLabel, p.ExternalID = "", "", ""

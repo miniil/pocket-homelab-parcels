@@ -11,7 +11,8 @@ const parcelCols = `id, user_id, title, tracking_number, carrier, direction, sho
 	status, status_text, status_at, location, expected_on, expected_until, expected_manual, delivered_at, return_by, return_state, notes, archived,
 	provider, provider_ref, checked_at, next_check_at, check_error, source, external_id, mail_message_id,
 	wish_id, wish_title, money_tx_id, money_tx_label, extra_tx_id, inventory_item_id, contact_id, contact_name, task_id, return_task_id,
-	cal_event_id, cal_synced, return_event_id, return_synced, notified_status, notified_on, created_at, updated_at, private`
+	cal_event_id, cal_synced, return_event_id, return_synced, notified_status, notified_on, created_at, updated_at, private,
+    destination_postal_code, destination_country`
 
 type scanner interface{ Scan(...any) error }
 
@@ -23,7 +24,8 @@ func scanParcel(row scanner) (*Parcel, error) {
 		&p.Status, &p.StatusText, &p.StatusAt, &p.Location, &p.ExpectedOn, &p.ExpectedUntil, &manual, &p.DeliveredAt, &p.ReturnBy, &p.ReturnState, &p.Notes, &archived,
 		&p.Provider, &p.ProviderRef, &p.CheckedAt, &p.NextCheckAt, &p.CheckError, &p.Source, &p.ExternalID, &mail,
 		&wish, &p.WishTitle, &tx, &p.MoneyTxLabel, &xtx, &inv, &contact, &p.ContactName, &task, &rtask,
-		&cal, &p.CalSynced, &rcal, &p.ReturnSynced, &p.NotifiedStatus, &p.NotifiedOn, &p.CreatedAt, &p.UpdatedAt, &private)
+		&cal, &p.CalSynced, &rcal, &p.ReturnSynced, &p.NotifiedStatus, &p.NotifiedOn, &p.CreatedAt, &p.UpdatedAt, &private,
+		&p.DestinationPostalCode, &p.DestinationCountry)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -322,12 +324,14 @@ func (s *Store) CreateParcel(ctx context.Context, uid int64, p *Parcel, after ..
 	res, err := tx.ExecContext(ctx, `INSERT INTO parcels (user_id, title, tracking_number, carrier, direction, shop, order_number, ordered_on, price, extra_cost, currency,
 		status, status_text, status_at, location, expected_on, expected_until, expected_manual, delivered_at, return_by, return_state, notes, archived,
 		provider, provider_ref, checked_at, next_check_at, check_error, source, external_id, mail_message_id,
-		wish_id, wish_title, money_tx_id, money_tx_label, extra_tx_id, inventory_item_id, contact_id, contact_name, created_at, updated_at, private)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?)`,
+		wish_id, wish_title, money_tx_id, money_tx_label, extra_tx_id, inventory_item_id, contact_id, contact_name, created_at, updated_at, private,
+        destination_postal_code, destination_country)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		uid, p.Title, p.TrackingNumber, p.Carrier, p.Direction, p.Shop, p.OrderNumber, p.OrderedOn, nullP(p.Price), nullP(p.ExtraCost), p.Currency,
 		p.Status, p.StatusText, p.StatusAt, p.Location, p.ExpectedOn, p.ExpectedUntil, boolInt(p.ExpectedManual), p.DeliveredAt, p.ReturnBy, p.ReturnState, p.Notes, boolInt(p.Archived),
 		p.Provider, p.ProviderRef, p.CheckedAt, p.NextCheckAt, p.CheckError, p.Source, p.ExternalID, nullI(p.MailMessageID),
-		nullI(p.WishID), p.WishTitle, nullI(p.MoneyTxID), p.MoneyTxLabel, nullI(p.ExtraTxID), nullI(p.InventoryItemID), nullI(p.ContactID), p.ContactName, now, now, boolInt(p.Private))
+		nullI(p.WishID), p.WishTitle, nullI(p.MoneyTxID), p.MoneyTxLabel, nullI(p.ExtraTxID), nullI(p.InventoryItemID), nullI(p.ContactID), p.ContactName, now, now, boolInt(p.Private),
+		p.DestinationPostalCode, p.DestinationCountry)
 	if err != nil {
 		return conflict(err)
 	}
@@ -356,13 +360,15 @@ func (s *Store) UpdateParcel(ctx context.Context, uid int64, p *Parcel) error {
 		status=?, status_text=?, status_at=?, location=?, expected_on=?, expected_until=?, expected_manual=?, delivered_at=?, return_by=?, return_state=?, notes=?, archived=?,
 		provider=?, provider_ref=?, checked_at=?, next_check_at=?, check_error=?, mail_message_id=?,
 		wish_id=?, wish_title=?, money_tx_id=?, money_tx_label=?, extra_tx_id=?, inventory_item_id=?, contact_id=?, contact_name=?, task_id=?, return_task_id=?,
-		cal_synced='', return_synced='', private=?, updated_at=?
+		cal_synced='', return_synced='', private=?, updated_at=?,
+        destination_postal_code=?, destination_country=?
 		WHERE id=? AND user_id=?`,
 		p.Title, p.TrackingNumber, p.Carrier, p.Direction, p.Shop, p.OrderNumber, p.OrderedOn, nullP(p.Price), nullP(p.ExtraCost), p.Currency,
 		p.Status, p.StatusText, p.StatusAt, p.Location, p.ExpectedOn, p.ExpectedUntil, boolInt(p.ExpectedManual), p.DeliveredAt, p.ReturnBy, p.ReturnState, p.Notes, boolInt(p.Archived),
 		p.Provider, p.ProviderRef, p.CheckedAt, p.NextCheckAt, p.CheckError, nullI(p.MailMessageID),
 		nullI(p.WishID), p.WishTitle, nullI(p.MoneyTxID), p.MoneyTxLabel, nullI(p.ExtraTxID), nullI(p.InventoryItemID), nullI(p.ContactID), p.ContactName, nullI(p.TaskID), nullI(p.ReturnTaskID),
-		boolInt(p.Private), now, p.ID, uid)
+		boolInt(p.Private), now,
+		p.DestinationPostalCode, p.DestinationCountry, p.ID, uid)
 	if err != nil {
 		return conflict(err)
 	}

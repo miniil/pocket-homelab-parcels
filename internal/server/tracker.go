@@ -39,6 +39,29 @@ func (s *Server) providerFor(st store.Settings, p store.Parcel) string {
 	if p.TrackingNumber == "" || p.Archived || track.Final(p.Status) {
 		return ""
 	}
+	if s.nativeProviders != nil {
+
+		request := track.TrackingRequest{
+			Number:     p.TrackingNumber,
+			Carrier:    p.Carrier,
+			PostalCode: p.DestinationPostalCode,
+			Country:    p.DestinationCountry,
+		}.Normalized()
+
+		if native, ok := s.nativeProviders.Resolve(request.Carrier); ok {
+			postalOK := !track.RequiresPostalCode(native.ID()) ||
+				strings.TrimSpace(request.PostalCode) != ""
+
+			countryOK := native.ID() != "gls" ||
+				request.Country == "" ||
+				request.Country == "BE"
+
+			if postalOK && countryOK {
+				return native.ID()
+			}
+		}
+	}
+
 	if strings.TrimSpace(st.Track17Key) != "" {
 		// 17TRACK cannot tell whose some of AliExpress's own numbers are;
 		// Cainiao, which carries them, can
@@ -117,6 +140,10 @@ func (s *Server) checkParcel(ctx context.Context, uid int64, p *store.Parcel) (b
 	if err != nil {
 		return false, err
 	}
+	if p.Archived || track.Final(p.Status) {
+		return false, nil
+	}
+
 	provider := s.providerFor(st, *p)
 	now := time.Now()
 	if provider == "" {
@@ -127,10 +154,28 @@ func (s *Server) checkParcel(ctx context.Context, uid int64, p *store.Parcel) (b
 		if p.TrackingNumber == "" {
 			return false, errors.New("this parcel has no tracking number")
 		}
-		return false, errors.New("nothing follows this parcel automatically: add a 17TRACK key in Settings → Tracking, or let Pocket Mail bring the news")
+		if s.nativeProviders != nil {
+			request := track.TrackingRequest{
+				Number:  p.TrackingNumber,
+				Carrier: p.Carrier,
+			}.Normalized()
+
+			if native, ok := s.nativeProviders.Resolve(request.Carrier); ok &&
+				track.RequiresPostalCode(native.ID()) &&
+				strings.TrimSpace(p.DestinationPostalCode) == "" {
+				return false, track.ErrMissingPostalCode
+			}
+		}
+
+		return false, errors.New("no automatic tracking provider available: check the destination details, configure an optional 17TRACK key, or use Pocket Mail")
 	}
 	var res *track.Result
 	ref := p.ProviderRef
+
+	if p.Provider != provider {
+		ref = ""
+	}
+
 	switch provider {
 	case "17track":
 		c := s.new17(st.Track17Key)
@@ -167,12 +212,48 @@ func (s *Server) checkParcel(ctx context.Context, uid int64, p *store.Parcel) (b
 		if err == nil {
 			res = got[p.TrackingNumber]
 		}
+
+	default:
+		if s.nativeProviders == nil {
+			err = track.ErrUnsupportedCarrier
+			break
+		}
+
+		native, ok := s.nativeProviders.Get(provider)
+
+		if !ok {
+			err = track.ErrUnsupportedCarrier
+			break
+		}
+
+		res, err = native.Track(
+			ctx,
+			track.TrackingRequest{
+				Number:     p.TrackingNumber,
+				Carrier:    p.Carrier,
+				PostalCode: p.DestinationPostalCode,
+				Country:    p.DestinationCountry,
+			},
+		)
+
+		ref = ""
 	}
+
 	if err != nil {
 		_ = s.store.SetChecked(ctx, uid, p.ID, now.Add(time.Hour).UTC().Format(time.RFC3339), err.Error(), ref)
 		return false, err
 	}
-	p.Provider = provider
+	if p.Provider != provider ||
+		(provider != "17track" && p.ProviderRef != "") {
+
+		p.Provider = provider
+		p.ProviderRef = ref
+
+		if err := s.store.UpdateParcel(ctx, uid, p); err != nil {
+			return false, err
+		}
+	}
+
 	changed, err := s.applyResult(ctx, uid, p, provider, res)
 	if err != nil {
 		return changed, err

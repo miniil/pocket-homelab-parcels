@@ -166,32 +166,34 @@ func (s *Server) handleListEvents(w http.ResponseWriter, r *http.Request) {
 // parcelInput is what a person (or another app) sends to add or change a
 // parcel. Pointers: only what is sent changes.
 type parcelInput struct {
-	Title          *string `json:"title"`
-	TrackingNumber *string `json:"tracking_number"`
-	Carrier        *string `json:"carrier"`
-	Direction      *string `json:"direction"`
-	Shop           *string `json:"shop"`
-	OrderNumber    *string `json:"order_number"`
-	OrderedOn      *string `json:"ordered_on"`
-	Price          *int64  `json:"price"`
-	ExtraCost      *int64  `json:"extra_cost"`
-	Currency       *string `json:"currency"`
-	Status         *string `json:"status"`
-	ExpectedOn     *string `json:"expected_on"`
-	ExpectedUntil  *string `json:"expected_until"`
-	ReturnBy       *string `json:"return_by"`
-	ReturnState    *string `json:"return_state"`
-	Notes          *string `json:"notes"`
-	Archived       *bool   `json:"archived"`
-	ContactID      *int64  `json:"contact_id"`
-	ContactName    *string `json:"contact_name"`
-	WishID         *int64  `json:"wish_id"`
-	WishTitle      *string `json:"wish_title"`
-	MoneyTxID      *int64  `json:"money_tx_id"`
-	MoneyTxLabel   *string `json:"money_tx_label"`
-	MailMessageID  *int64  `json:"mail_message_id"`
-	ExternalID     *string `json:"external_id"`
-	Private        *bool   `json:"private"`
+	Title                 *string `json:"title"`
+	TrackingNumber        *string `json:"tracking_number"`
+	DestinationPostalCode *string `json:"destination_postal_code"`
+	DestinationCountry    *string `json:"destination_country"`
+	Carrier               *string `json:"carrier"`
+	Direction             *string `json:"direction"`
+	Shop                  *string `json:"shop"`
+	OrderNumber           *string `json:"order_number"`
+	OrderedOn             *string `json:"ordered_on"`
+	Price                 *int64  `json:"price"`
+	ExtraCost             *int64  `json:"extra_cost"`
+	Currency              *string `json:"currency"`
+	Status                *string `json:"status"`
+	ExpectedOn            *string `json:"expected_on"`
+	ExpectedUntil         *string `json:"expected_until"`
+	ReturnBy              *string `json:"return_by"`
+	ReturnState           *string `json:"return_state"`
+	Notes                 *string `json:"notes"`
+	Archived              *bool   `json:"archived"`
+	ContactID             *int64  `json:"contact_id"`
+	ContactName           *string `json:"contact_name"`
+	WishID                *int64  `json:"wish_id"`
+	WishTitle             *string `json:"wish_title"`
+	MoneyTxID             *int64  `json:"money_tx_id"`
+	MoneyTxLabel          *string `json:"money_tx_label"`
+	MailMessageID         *int64  `json:"mail_message_id"`
+	ExternalID            *string `json:"external_id"`
+	Private               *bool   `json:"private"`
 }
 
 // apply checks an input and copies it onto p; keys says which were sent.
@@ -251,6 +253,50 @@ func (in parcelInput) apply(p *store.Parcel, keys map[string]bool) error {
 		}
 		p.Carrier = c
 	}
+	previousPostalCode := p.DestinationPostalCode
+	previousCountry := p.DestinationCountry
+
+	if keys["destination_postal_code"] && in.DestinationPostalCode != nil {
+		postal := strings.ToUpper(
+			strings.TrimSpace(*in.DestinationPostalCode),
+		)
+
+		if len(postal) > 20 {
+			return errors.New("destination postal code is too long")
+		}
+
+		for _, c := range postal {
+			if !((c >= 'A' && c <= 'Z') ||
+				(c >= '0' && c <= '9') ||
+				c == ' ' || c == '-') {
+				return errors.New("invalid destination postal code")
+			}
+		}
+
+		p.DestinationPostalCode = postal
+	}
+
+	if keys["destination_country"] && in.DestinationCountry != nil {
+		country := strings.ToUpper(
+			strings.TrimSpace(*in.DestinationCountry),
+		)
+
+		if country != "" {
+			if len(country) != 2 ||
+				country[0] < 'A' || country[0] > 'Z' ||
+				country[1] < 'A' || country[1] > 'Z' {
+				return errors.New("destination country must be a two-letter code like BE")
+			}
+		}
+
+		p.DestinationCountry = country
+	}
+
+	if previousPostalCode != p.DestinationPostalCode ||
+		previousCountry != p.DestinationCountry {
+		p.CheckError, p.NextCheckAt = "", ""
+	}
+
 	str("title", &p.Title, in.Title, 200)
 	if keys["direction"] && in.Direction != nil {
 		switch *in.Direction {
@@ -467,7 +513,20 @@ func (s *Server) handleUpdateParcel(w http.ResponseWriter, r *http.Request) {
 	if keys["status"] && p.Status != before.Status {
 		s.statusByHand(p, before.Status)
 	}
+	trackingChanged :=
+		p.TrackingNumber != before.TrackingNumber ||
+			p.Carrier != before.Carrier ||
+			p.DestinationPostalCode != before.DestinationPostalCode ||
+			p.DestinationCountry != before.DestinationCountry
+
 	p.Provider = s.providerFor(st, *p)
+
+	if trackingChanged || p.Provider != before.Provider {
+		p.NextCheckAt = ""
+		p.CheckError = ""
+		p.ProviderRef = ""
+	}
+
 	if err := s.store.UpdateParcel(ctx, uid, p); err != nil {
 		if errors.Is(err, store.ErrConflict) {
 			writeErr(w, http.StatusConflict, "you already follow this tracking number in another parcel")
@@ -485,7 +544,8 @@ func (s *Server) handleUpdateParcel(w http.ResponseWriter, r *http.Request) {
 	if keys["wish_id"] && p.WishID != nil && (before.WishID == nil || *before.WishID != *p.WishID) && st.WishlistBought && p.Direction == "in" {
 		s.markWishBoughtSoon(uid, p.ID)
 	}
-	if p.TrackingNumber != before.TrackingNumber && p.Provider != "" {
+	if (trackingChanged || p.Provider != before.Provider) &&
+		p.Provider != "" {
 		s.checkSoon(uid, p.ID)
 	}
 	s.syncCalendarSoon(uid)

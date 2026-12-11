@@ -98,6 +98,7 @@ var carriers = []Carrier{
 	{Key: "dhl-paket", Name: "DHL Paket", Country: "DE", Page: "https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=%s",
 		Patterns: []*regexp.Regexp{re(`JJD\d{14,22}`), re(`JVGL\d{8,20}`)}},
 	{Key: "dpd", Name: "DPD", Page: "https://tracking.dpd.de/status/en_US/parcel/%s"},
+	{Key: "chronopost", Name: "Chronopost", Page: "https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT=%s"},
 	{Key: "gls", Name: "GLS", Page: "https://gls-group.com/track/%s"},
 	{Key: "hermes", Name: "Hermes / Evri", Page: "https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#%s", Patterns: []*regexp.Regexp{re(`H\d{19}`)}},
 	{Key: "amazon", Name: "Amazon Logistics", Page: "https://track.amazon.com/tracking/%s", Patterns: []*regexp.Regexp{re(`TBA\d{12}`)}},

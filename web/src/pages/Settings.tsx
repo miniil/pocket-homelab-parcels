@@ -16,7 +16,7 @@ type TabId = 'general' | 'tracking' | 'notifications' | 'sharing' | 'email' | 'a
 
 const TABS: { id: TabId; label: string; icon: string; sub: string }[] = [
   { id: 'general', label: 'General', icon: 'package', sub: 'Your currency, dates, when delivered parcels leave the list, and the app title.' },
-  { id: 'tracking', label: 'Tracking', icon: 'route', sub: 'What follows your parcels by itself: free Cainiao tracking for AliExpress parcels, and 17TRACK for every other carrier.' },
+  { id: 'tracking', label: 'Tracking', icon: 'route', sub: 'Direct carrier tracking, free Cainiao tracking and optional 17TRACK integration.' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', sub: 'A push when a parcel is out for delivery, ready to pick up or delivered, and a daily reminder for returns.' },
   { id: 'sharing', label: 'Sharing', icon: 'users', sub: 'Let your partner or everyone at home see your parcels, so whoever is home knows what is coming.' },
   { id: 'email', label: 'Email', icon: 'mail', sub: 'Tracking numbers found in your Pocket Mail, added for you or offered first.' },
@@ -157,14 +157,34 @@ function Tracking() {
   if (!f) return <Loading />
   return (
     <div className="stack loose">
-      <div className="callout info"><Icon name="info" size={15} /><div>Without either of these, parcels still work: shipping emails from Pocket Mail bring the news, you can add steps yourself, and every parcel links to its carrier's own tracking page.</div></div>
+      <div className="callout info"><Icon name="info" size={15} /><div>Without an automatic tracking provider, parcels still work: shipping emails from Pocket Mail bring the news, you can add steps yourself, and every parcel links to its carrier's own tracking page.</div></div>
+      <Section title="bpost — direct tracking" icon="globe"
+        sub="Follow bpost parcels directly using the tracking number and destination postal code. No account or API key required.">
+        <p className="muted small">
+          Automatically selected for bpost parcels with a destination postal code.
+          This connector uses bpost's public tracking service.
+        </p>
+      </Section>
       <Section title="AliExpress and Cainiao — free" icon="globe" actions={<span className={`badge ${f.track_cainiao ? 'ok' : ''}`}>{f.track_cainiao ? 'on' : 'off'}</span>}
         sub="Parcels with a Cainiao number (LP…) and most China Post, Hongkong Post and Singapore Post numbers are followed through Cainiao's public tracking. No account, no key. Pocket Parcels asks only about your own numbers.">
         <SettingRow title="Follow these parcels by themselves"><Switch checked={f.track_cainiao} onChange={v => save({ track_cainiao: v })} label="Cainiao tracking" /></SettingRow>
         <div className="row wrap"><button type="button" className="btn sm" onClick={() => run('cainiao', '', '')}>Test Cainiao</button>{status('cainiao')}</div>
       </Section>
-      <Section title="17TRACK — every other carrier" icon="route" actions={<span className={`badge ${f.track17_configured ? 'ok' : ''}`}>{f.track17_configured ? 'key saved' : 'no key'}</span>}
-        sub={<>17TRACK knows over 2,000 carriers (DHL, UPS, GLS, DPD, national posts, local couriers). Get a key at <a href="https://api.17track.net" target="_blank" rel="noreferrer">api.17track.net</a>: it starts with a free allowance, and each new tracking number uses one. With a key, 17TRACK follows every parcel, AliExpress ones too.</>}>
+      <Section title="GLS Belgium — direct" icon="route"
+        sub="Follow GLS parcels directly using the tracking number and destination postal code. No API key required.">
+        <p className="muted small">
+          Select GLS as the carrier when adding your parcel.
+          Belgian destinations are currently supported.
+        </p>
+      </Section>
+      <Section title="Chronopost — direct" icon="route"
+        sub="Follow Chronopost parcels directly using the tracking number. No API key or destination postal code required.">
+        <p className="muted small">
+          Select Chronopost as the carrier when adding your parcel.
+        </p>
+      </Section>
+      <Section title="17TRACK — optional" icon="route" actions={<span className={`badge ${f.track17_configured ? 'ok' : ''}`}>{f.track17_configured ? 'key saved' : 'no key'}</span>}
+        sub={<>17TRACK knows over 2,000 carriers (DHL, UPS, GLS, DPD, national posts, local couriers). Get a key at <a href="https://api.17track.net" target="_blank" rel="noreferrer">api.17track.net</a>: it starts with a free allowance, and each new tracking number uses one. When no direct connector is available, a configured 17TRACK key can provide automatic tracking.</>}>
         <Field label="API key" help="Stored on the server for you only; shown masked."><input value={f.track17_key} onChange={e => setF({ ...f, track17_key: e.target.value })} autoComplete="off" placeholder="Paste your 17TRACK key" className="mono-input" /></Field>
         <div className="row wrap mt">
           <button type="button" className="btn primary" onClick={() => save({ track17_key: f.track17_key })} disabled={busy}>Save key</button>
@@ -654,7 +674,7 @@ function About() {
         <button type="button" className="btn" onClick={() => setKeys(true)}><Icon name="keyboard" size={15} />Keyboard shortcuts</button>
         <a className="btn" href="https://github.com/abjelosevic88/pocket-homelab-parcels" target="_blank" rel="noreferrer"><Icon name="external" size={15} />Project on GitHub</a>
       </div>
-      <p className="muted small">Open source (MIT). Part of the Pocket apps: Pocket Core connects them — Mail, Money, Wishlist, Inventory, Calendar, Tasks, Pocket AI and more. Tracking comes from 17TRACK (your own key) and Cainiao; carriers' pages are linked as they are.</p>
+      <p className="muted small">Open source (MIT). Part of the Pocket apps: Pocket Core connects them — Mail, Money, Wishlist, Inventory, Calendar, Tasks, Pocket AI and more. Tracking comes from direct carrier connectors, Cainiao and optional 17TRACK integration; carriers' pages are linked as they are.</p>
       {keys && <ShortcutsSheet onClose={() => setKeys(false)} />}
     </div>
   )

@@ -11,3 +11,6 @@ web/dist/*
 .DS_Store
 *.log
 /tmp/
+
+# Local native tracking tests
+/data-native-test/

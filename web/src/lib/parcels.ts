@@ -90,7 +90,7 @@ export function returnText(p: Pick<Parcel, 'return_by' | 'return_state'>): strin
   return `${n} days left to send back`
 }
 
-export const SOURCE: Record<string, string> = { mail: 'Email', manual: 'You', '17track': '17TRACK', cainiao: 'Cainiao', demo: 'Carrier', import: 'Import', aliexpress: 'AliExpress' }
+export const SOURCE: Record<string, string> = { mail: 'Email', manual: 'You', '17track': '17TRACK', cainiao: 'Cainiao', bpost: 'bpost', gls: 'GLS', chronopost: 'Chronopost', demo: 'Carrier', import: 'Import', aliexpress: 'AliExpress' }
 export const sourceName = (s: string) => SOURCE[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 
 export function money(minor: number | null | undefined, currency = 'EUR', whole = false): string {
@@ -124,5 +124,8 @@ export function followText(checkWith: string | undefined, hasNumber: boolean, ma
   if (!hasNumber) return mail ? 'No tracking number: update it yourself, or Pocket Mail brings the news.' : 'No tracking number: update it yourself.'
   if (checkWith === '17track') return 'Followed automatically through 17TRACK.'
   if (checkWith === 'cainiao') return 'Followed automatically through Cainiao (free).'
-  return `Add a 17TRACK key in Settings → Tracking to follow this carrier automatically${mail ? ', or let Pocket Mail bring the news' : ''}.`
+  if (checkWith === 'chronopost') return 'Followed automatically through Chronopost (direct).'
+  if (checkWith === 'gls') return 'Followed automatically through GLS (direct).'
+  if (checkWith === 'bpost') return 'Followed directly through bpost (free, no API key).'
+  return `No direct tracking provider available. You can optionally configure 17TRACK in Settings → Tracking${mail ? ', or let Pocket Mail bring the news' : ''}.`
 }
