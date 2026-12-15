@@ -110,6 +110,8 @@ var carriers = []Carrier{
 	{Key: "colisprive", Name: "Colis Privé",
 		Page:     "https://www.colisprive.com/moncolis/pages/detailColis.aspx?numColis=%s",
 		Patterns: []*regexp.Regexp{re(`S\d{11}B\d{4}`)}},
+	{Key: "colissimo", Name: "Colissimo", Country: "FR",
+		Page: "https://www.laposte.fr/outils/suivre-vos-envois?code=%s"},
 	{Key: "other", Name: "Other"},
 }
 
@@ -127,6 +129,7 @@ var posts = map[string]string{
 
 // postPages are the national posts with a tracking page that takes the number.
 var postPages = map[string]string{
+	"FR": "https://www.laposte.fr/outils/suivre-vos-envois?code=%s",
 	"DE": "https://www.deutschepost.de/de/s/sendungsverfolgung.html?piececode=%s",
 	"GB": "https://www.royalmail.com/track-your-item#/tracking-results/%s",
 	"US": "https://tools.usps.com/go/TrackConfirmAction?tLabels=%s",

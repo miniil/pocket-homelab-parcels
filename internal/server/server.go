@@ -82,6 +82,12 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 		}
 	}
 
+	if !cfg.DemoData {
+		if err := s.nativeProviders.Register(track.NewColissimo()); err != nil {
+			panic(err)
+		}
+	}
+
 	s.aiExtract = s.extractWithAI
 	if cfg.DemoData {
 		// demo parcels have made-up numbers: never ask the real services
