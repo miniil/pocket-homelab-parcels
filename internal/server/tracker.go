@@ -62,6 +62,9 @@ func (s *Server) providerFor(st store.Settings, p store.Parcel) string {
 		}
 	}
 
+	if p.Carrier == "colisprive" && track.ColisPriveNumber(p.TrackingNumber) {
+		return "colisprive"
+	}
 	if strings.TrimSpace(st.Track17Key) != "" {
 		// 17TRACK cannot tell whose some of AliExpress's own numbers are;
 		// Cainiao, which carries them, can
@@ -206,6 +209,9 @@ func (s *Server) checkParcel(ctx context.Context, uid int64, p *store.Parcel) (b
 				ref = res.CarrierRef
 			}
 		}
+	case "colisprive":
+		ref = ""
+		res, err = track.GetColisPrive(ctx, p.TrackingNumber)
 	case "cainiao":
 		var got map[string]*track.Result
 		got, err = s.cainiao.Get(ctx, []string{p.TrackingNumber})

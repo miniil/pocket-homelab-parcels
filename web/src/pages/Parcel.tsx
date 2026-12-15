@@ -14,7 +14,7 @@ import { ParcelModal, StepModal } from '../components/ParcelForms'
 import { PickModal, linkURL } from '../components/Pickers'
 import { useCrumb } from '../components/Layout'
 
-const PROVIDER: Record<string, string> = { '17track': '17TRACK', cainiao: 'Cainiao', bpost: 'bpost (direct)', gls: 'GLS (direct)', chronopost: 'Chronopost (direct)' }
+const PROVIDER: Record<string, string> = { '17track': '17TRACK', cainiao: 'Cainiao', colisprive: 'Colis Privé (direct)', bpost: 'bpost (direct)', gls: 'GLS (direct)', chronopost: 'Chronopost (direct)' }
 // AliExpress gives the day an order was made, not the hour; the steps of its
 // tracking have a real time like any other
 const dayOnly = (e: ParcelEvent) => e.source === 'aliexpress' && e.status === 'pending'

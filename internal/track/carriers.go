@@ -107,6 +107,9 @@ var carriers = []Carrier{
 	{Key: "euroexpress", Name: "EuroExpress", Country: "BA", Page: "https://www.euroexpress.ba/"},
 	{Key: "x-express", Name: "X Express", Country: "BA", Page: "https://www.x-express.ba/"},
 	{Key: "overseas", Name: "Overseas Express", Page: "https://www.overseas.hr/"},
+	{Key: "colisprive", Name: "Colis Privé",
+		Page:     "https://www.colisprive.com/moncolis/pages/detailColis.aspx?numColis=%s",
+		Patterns: []*regexp.Regexp{re(`S\d{11}B\d{4}`)}},
 	{Key: "other", Name: "Other"},
 }
 
